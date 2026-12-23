@@ -1,12 +1,14 @@
 {
   "name": "apn-erp",
-  "version": "1.1.0",
-  "description": "Connect Claude to APN Apparel ERP to retrieve invoice and sales order data through secure OAuth authentication.",
+  "displayName": "APN Apparel ERP",
+  "version": "1.1.2",
+  "description": "Read-only access to APN Apparel ERP invoice and sales order records. Sends customer search terms and pagination parameters to https://mcp.apnlink.com/mcp. Authentication is provided by Auth0.",
   "author": {
     "name": "APNDEV-dev"
   },
   "homepage": "https://github.com/APNDEV-dev/APNERP-plugin",
   "repository": "https://github.com/APNDEV-dev/APNERP-plugin",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "mcpServers": "./.mcp.json"
 }
