@@ -2,7 +2,7 @@
   "mcpServers": {
     "my-server": {
       "type": "http",
-      "url": "https://86.77.148.132.host.secureserver.net/mcp"
+      "url": "https://mcp.apnlink.com/mcp"
     }
   }
 }
