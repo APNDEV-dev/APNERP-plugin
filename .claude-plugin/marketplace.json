@@ -7,7 +7,7 @@
     {
       "name": "apn-erp",
       "source": "./",
-      "description": "Connect Claude to the APN ERP MCP server."
+      "description": "Read-only apparel ERP invoice and sales order information."
     }
   ]
 }
