@@ -1,208 +1,233 @@
-# APN ERP
+# APN Apparel ERP
 
-A Claude Code plugin that connects Claude to the APN ERP system through an MCP server. Ask Claude to look up invoice line items and sales orders by customer, then summarize, compare, or reconcile them in conversation.
-
-## Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Verify the connection](#verify-the-connection)
-- [Usage](#usage)
-- [Available tools](#available-tools)
-- [Configuration](#configuration)
-- [Security and privacy](#security-and-privacy)
-- [Troubleshooting](#troubleshooting)
-- [Updating](#updating)
-- [For maintainers](#for-maintainers)
-- [Support](#support)
-- [License](#license)
+A Claude plugin that provides secure, read-only access to APN Apparel ERP invoice line items and sales orders through an OAuth-protected MCP (Model Context Protocol) server.
 
 ## Overview
 
-APN ERP bundles a remote MCP (Model Context Protocol) server connection into a single installable plugin. Once it is installed and enabled, Claude can call the server's tools to read data from APN ERP and use it to answer questions, build summaries, and draft follow-ups.
+APN Apparel ERP connects Claude to the APN ERP system, allowing authorized users to retrieve invoice and sales order records, analyze customer activity, compare transactions, and generate business summaries.
 
-The plugin does not store any data itself. It contains only the connection settings for the MCP server.
+The plugin contains connection settings for the remote MCP server. It does not contain executable scripts or independently store ERP records.
+
+Authentication is provided by Auth0.
 
 ## Features
 
-- Look up **invoice line items** for a customer.
-- Look up **sales orders** for a customer.
-- Combine the results with Claude's analysis: totals, comparisons, reconciliation, and written summaries.
-- Install and update with two commands.
+- Retrieve invoice line items by customer.
+- Retrieve sales orders by customer.
+- Analyze invoice totals and sales order activity.
+- Compare customer transactions.
+- Generate business summaries using retrieved ERP records.
+- Secure OAuth authentication.
+- Read-only access to ERP data.
 
 ## Requirements
 
-- [Claude Code](https://code.claude.com), a recent version.
-- Network access to the APN ERP MCP server.
-- Valid access to the APN ERP system, if the server requires authentication.
+- A compatible Claude client with remote MCP support.
+- Network access to https://mcp.apnlink.com/mcp.
+- An authorized APN ERP account.
+- Successful Auth0 authentication.
+- The required `erp:read` permission.
 
 ## Installation
 
-Run these inside a Claude Code session:
+Run these commands inside a Claude Code session:
 
 ```
 /plugin marketplace add APNDEV-dev/APNERP-plugin
 /plugin install apn-erp@apn-erp-marketplace
 ```
 
-Or from your regular terminal:
+Alternatively, run these commands from your terminal:
 
 ```
 claude plugin marketplace add APNDEV-dev/APNERP-plugin
 claude plugin install apn-erp@apn-erp-marketplace
 ```
 
-If you are not sure of the names, run `/plugin` to see what is available.
+## Authentication
 
-### Try it without installing
+APN Apparel ERP uses Auth0 OAuth authentication to protect access to ERP records.
 
-To load the plugin for a single session from a local copy:
+1. Install and enable the plugin.
+2. Open the MCP connection settings using `/mcp` in Claude Code.
+3. Select the APN ERP connection.
+4. Follow the OAuth authentication prompts.
+5. Sign in using your authorized account.
+6. Complete the authorization process.
 
-```
-claude --plugin-dir ./apn-erp
-```
+OAuth client configuration must be provided through a supported, secure configuration method when required by the Claude client.
+
+Do not enter passwords, access tokens, or OAuth client secrets into Claude conversations.
 
 ## Verify the connection
 
-1. Run `/plugin` and confirm `apn-erp` is enabled.
-2. Run `/mcp` and confirm the `apn-erp` server shows as connected.
-3. If the server asks you to log in, authenticate from the `/mcp` screen.
-4. Ask Claude a simple question, such as the example prompts below, and watch for a tool call to the server.
-
-## Usage
-
-Replace `[customer]` with a real customer name.
-
-### Finance
-
-- "Use APN ERP to show the invoice line items for [customer] and total them by product."
-- "Compare [customer]'s sales orders with their invoices in APN ERP and flag anything not yet billed."
-- "List all invoice lines for [customer] from APN ERP and highlight unusual amounts."
-
-### Sales and account management
-
-- "Summarize [customer]'s order history from APN ERP before my call tomorrow."
-- "What has [customer] ordered recently in APN ERP, and what is still open?"
-- "Draft a follow-up email based on [customer]'s open sales orders in APN ERP."
-
-### Customer support
-
-- "A customer says they were overcharged. Pull their invoice lines from APN ERP so we can check."
-- "Find the sales order behind this invoice in APN ERP and explain what was billed."
-
-### Management and reporting
-
-- "Compare invoice totals in APN ERP for [customer A] and [customer B]."
-- "Summarize [customer]'s billing activity in APN ERP for the quarter."
+1. Run `/plugin` and confirm that `apn-erp` is enabled.
+2. Run `/mcp` and confirm that the APN ERP server is connected.
+3. Complete authentication if prompted.
+4. Ask Claude: "Show the first 20 invoice lines."
 
 ## Available tools
 
-| Tool | What it does |
+| Tool | Description |
 | --- | --- |
-| `list-apn-invoices` | Reads APN invoice line items by customer. |
-| `list-apn-sales-orders` | Reads APN sales orders by customer. |
+| `list-apn-invoices` | Retrieves APN invoice line items by customer. |
+| `list-apn-sales-orders` | Retrieves APN sales orders by customer. |
 
-Both tools are read-only. They look up data by customer, so questions that span all customers at once may not be supported. The exact fields returned depend on the server.
+Both tools are read-only and cannot create, modify, or delete ERP records.
+
+### Tool parameters
+
+| Parameter | Description |
+| --- | --- |
+| `customer` | Optional customer name filter. |
+| `offset` | Starting position for paginated results. |
+| `limit` | Maximum number of records returned per request, up to 200. |
+
+## Usage
+
+### Finance
+
+- "Show the first 20 invoice lines."
+- "Retrieve invoice line items for a specific customer."
+- "Summarize invoice amounts by customer."
+- "Compare invoice totals for two customers."
+
+### Sales and account management
+
+- "Show the first 20 sales orders."
+- "Retrieve sales orders for a specific customer."
+- "Summarize a customer's sales order history."
+- "Identify open sales orders from the retrieved records."
+
+### Management and reporting
+
+- "Summarize the retrieved invoice records."
+- "Compare sales order amounts by customer."
+- "Analyze quantities and amounts in the retrieved sales orders."
 
 ## Configuration
 
-The plugin's connection settings live in `.mcp.json` at the plugin root:
+The plugin connects to the APN ERP MCP server using Streamable HTTP over HTTPS.
+
+The connection settings are defined in `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "apn-erp": {
+    "my-server": {
       "type": "http",
-      "url": "https://86.77.148.132.host.secureserver.net/mcp"
+      "url": "https://mcp.apnlink.com/mcp"
     }
   }
 }
 ```
 
-### Server uses SSE instead of HTTP
-
-Change `"type": "http"` to `"type": "sse"`.
-
-### Server requires a token
-
-Add a `headers` block. Do not commit real tokens to a public repository.
-
-```json
-"headers": { "Authorization": "Bearer YOUR_TOKEN" }
-```
-
-### Server uses OAuth
-
-Install the plugin, then run `/mcp` and follow the login prompts.
+Authentication is handled through OAuth. Access tokens, passwords, and OAuth client secrets must not be included in the plugin package or public repository.
 
 ## Security and privacy
 
-- This plugin gives Claude access to business data, including invoices and sales orders. Only install it if you are authorized to view that data.
-- Anyone who can read this repository can see the server URL in `.mcp.json`. Access to the data must be enforced by the server itself, for example with authentication, and not by keeping the URL secret.
-- Data returned by the server becomes part of your Claude conversation. Follow your organization's policy on sharing customer and financial data with AI tools.
-- Never commit API keys, tokens, or passwords to this repository.
-- Only connect to servers you control or trust.
+### Data destinations
+
+The plugin communicates with the following services:
+
+| Service | Destination | Purpose |
+| --- | --- | --- |
+| APN ERP MCP server | https://mcp.apnlink.com/mcp | Retrieve authorized ERP records. |
+| Auth0 | https://dev-4mhzpspciokoh73h.us.auth0.com/ | User authentication and OAuth token issuance. |
+
+The APN ERP MCP server is the plugin's designated ERP service.
+
+### Data transmitted
+
+When an ERP tool is invoked, the request may include:
+
+- Customer search terms.
+- Pagination offsets.
+- Requested record limits.
+- MCP protocol messages.
+- OAuth authorization headers.
+
+Auth0 processes authentication and authorization information required to establish authorized access.
+
+The plugin's configured ERP tools do not require local files, source code, shell commands, or unrelated conversation history as inputs.
+
+### Data returned
+
+The APN ERP MCP server returns authorized invoice line items and sales order records to Claude in response to tool requests.
+
+These records may contain customer names, invoice numbers, order numbers, product information, quantities, prices, and financial amounts.
+
+Retrieved records may become part of the user's Claude conversation and are subject to the applicable Claude data handling policies.
+
+### Access controls
+
+- Users must authenticate before accessing ERP records.
+- The MCP server validates OAuth access tokens.
+- The server requires the `erp:read` scope.
+- Only authorized OAuth applications are accepted.
+- Both ERP tools are read-only.
+- The plugin does not grant additional ERP permissions.
+- The plugin does not independently store retrieved ERP records.
+
+Users should only retrieve information they are authorized to access and must follow their organization's data handling policies.
+
+### Credential protection
+
+Never commit passwords, API keys, access tokens, refresh tokens, or OAuth client secrets to this repository.
 
 ## Troubleshooting
 
-| Problem | What to try |
+| Problem | Recommended action |
 | --- | --- |
-| `Plugin not found` or `marketplace not found` | Run `/plugin` and check the exact names. They must match the `name` values in `.claude-plugin/marketplace.json` and `plugin.json`. |
-| Server shows as failed in `/mcp` | Change `type` between `http` and `sse` in `.mcp.json`, then run `/reload-plugins`. |
-| Server unreachable | Test the URL from your machine with `curl -i <server-url>`. Any HTTP response, even 401 or 405, means the server is reachable. |
-| 401 or 403 errors | The server requires credentials. Authenticate from `/mcp` or add a `headers` block. |
-| TLS or certificate errors | Check that the server's certificate is valid for its hostname. |
-| Tools missing from Claude | Confirm the plugin is enabled in `/plugin`, then run `/reload-plugins`. |
-| Marketplace add fails on a private repo | Make sure your machine has git credentials for the repository. |
-
-To test the server independently of the plugin, use the MCP Inspector:
-
-```
-npx @modelcontextprotocol/inspector
-```
+| Plugin not found | Verify the marketplace and plugin names. |
+| MCP server disconnected | Verify network connectivity and reconnect through the MCP settings. |
+| Authentication failed | Sign in again through the OAuth authentication process. |
+| 401 Unauthorized | Reconnect and verify that your account is authorized. |
+| 403 Forbidden | Contact your administrator to verify ERP read permissions. |
+| TLS or certificate errors | Verify that the APN ERP server's HTTPS certificate is valid. |
+| Tools not available | Confirm that the plugin is enabled and reload the plugin. |
 
 ## Updating
+
+To update the plugin in Claude Code:
 
 ```
 claude plugin update apn-erp@apn-erp-marketplace
 ```
 
-Auto-update can be turned on per marketplace in Claude Code's plugin settings.
-
 ## For maintainers
 
-### Layout
+### Repository layout
 
 ```
 apn-erp/
 ├── .claude-plugin/
 │   ├── plugin.json
-│   └── marketplace.json
+│   ├── marketplace.json
+│   └── icon.png
 ├── .mcp.json
 ├── README.md
 └── .gitignore
 ```
 
-### Validate before release
+### Release process
 
-```
-claude plugin validate --strict .
-```
-
-### Release a new version
-
-1. Make your changes.
-2. Increase `version` in `.claude-plugin/plugin.json`.
-3. Push to `main`.
-
-Do not rename the plugin after publishing. A renamed plugin counts as a different plugin, and existing installs will break.
+1. Update the required plugin files.
+2. Verify that the MCP endpoint and authentication settings are correct.
+3. Confirm that no credentials are included in the repository.
+4. Test OAuth authentication and both read-only tools.
+5. Increase the plugin version in `.claude-plugin/plugin.json`.
+6. Push the updated version to the main branch.
+7. Submit the latest version for directory review.
 
 ## Support
 
-For problems with this plugin, open an issue at https://github.com/APNDEV-dev/APNERP-plugin/issues.
+For plugin-related issues, visit:
+
+https://github.com/APNDEV-dev/APNERP-plugin/issues
+
+For authentication or ERP access issues, contact your APN ERP administrator.
 
 ## License
 
-Add your license here, for example MIT, or state that the plugin is proprietary.
+Refer to the repository's applicable license terms.
